@@ -1,27 +1,28 @@
 # Predicting enhancer reporter activity in the developing human cortex
 
-I engineered 1,104 features across 14 groups and built the extraction pipeline for 46,370 inserts from the primary cortical lentiMPRA library. This repository uses those features to test which sequence properties and genomic annotations improve prediction of the measured RNA/DNA reporter ratio. [Deng et al., Science (2024)](https://doi.org/10.1126/science.adh0559)
+I built a feature extraction pipeline for 46,370 inserts from the published primary cortical lentiMPRA library and measured how each feature group changed prediction error for the RNA/DNA reporter ratio. The pipeline computes 1,104 features in 14 groups, including 1,019 affinity scores from the JASPAR motif library. For repeat coverage, I clipped annotations to each 270-bp insert and merged overlapping intervals within each repeat group. [Deng et al., Science (2024)](https://doi.org/10.1126/science.adh0559)
 
 ## Results
 
 | Experiment | Evaluation | Result |
 | --- | --- | --- |
 | Histogram gradient boosting (HGB) regression with 21 sequence summaries and with all 1,104 features | Four chromosome folds, 41,314 inserts | Pooled MSE decreased from 0.101914 to 0.096790, a relative reduction of 5.03%. |
-| Binary HGB on the published activity calls | The same four chromosome folds | The full matrix gave AUROC 0.7552 and average precision 0.7415. |
-| Sequence CNN-GRU and full-feature HGB | Fixed chr3 validation, 3,100 inserts | Pearson r was 0.7943 for CNN-GRU and 0.5347 for HGB. |
-| K-means among active enhancers | 21,421 active training inserts and 1,695 active chr3 inserts | Stability and silhouette criteria selected K=2. The diagnostics compare membership and feature profiles for K=2, K=3 and K=4 and test the sensitivity of the K=3 motif signal. |
-| Brain signals added to a fixed sequence baseline | Four cross-fitted sequence models, 3,100 chr3 inserts | The ridge correction with all 25 brain signals reduced MSE by 0.07%. The paired 95% block-bootstrap interval included zero. |
+| HGB classification on the published activity calls with 21 sequence summaries and with the full matrix | The same four chromosome folds | AUROC rose from 0.7353 to 0.7552 and average precision from 0.7198 to 0.7415. |
+| Sequence CNN-GRU and full-feature HGB | Chr3 development set, 3,100 inserts, also used for CNN-GRU checkpoint selection | Pearson r was 0.7943 for CNN-GRU and 0.5347 for HGB. |
+| K-means among active enhancers | 21,421 active training inserts and 1,695 active chr3 inserts | K=2, K=3 and K=4 passed the stability screen. The silhouette rule selected K=2. |
+| Brain signals added to a fixed sequence baseline | Four cross-fitted sequence models, 3,100 chr3 inserts | The estimated MSE reduction from ridge with all 25 brain signals was 0.0699%. The paired 95% block-bootstrap interval included zero. |
 
-The 1,104 columns include 1,019 JASPAR motif scores. The 85-column matrix keeps the RNA context correlation derived from motif affinity. The [manifest](enhancer_prediction/feature_manifest.tsv) records the columns and source tables across 14 groups. Motif affinity and conservation improved HGB's MSE in all four folds when added individually and when retained in the full matrix.
+Omitting the 1,019 direct motif scores leaves 85 features, including the RNA context correlation derived from motif affinity. Motif affinity and conservation improved HGB's MSE in all four folds when added individually and when retained in the full matrix. [Feature manifest](enhancer_prediction/feature_manifest.tsv) · [Reference results](docs/reference-results.md)
 
-The four-fold tabular analysis uses the chromosomes outside chr3 and chr4. The fixed sequence benchmark selects its checkpoint on chr3. The brain-signal analysis selects each checkpoint within its training pool and evaluates the ensemble on chr3. Model fitting and evaluation exclude chr4 outcomes. RNA-context calibration uses pooled sequences from the assay library, including chr4. [Run commands and metrics](docs/reproduction.md)
+The four-fold tabular analysis uses the chromosomes outside chr3 and chr4. The brain-signal analysis selects each checkpoint within its training pool and evaluates the ensemble on chr3. Model fitting and evaluation exclude chr4 outcomes. RNA-context calibration uses pooled sequences from the assay library, including chr4. [Run commands and metrics](docs/reproduction.md)
 
-## Run a feature extractor
+## Quick start
 
-Run the commands from the repository root in a Python 3.12 environment.
+Run the commands from the repository root in a Python 3.12 environment. The test checks matrix assembly and the tabular model split on small synthetic tables.
 
 ```sh
 python -m pip install -r requirements.txt
+python -m unittest discover -s tests
 ```
 
 ```python
